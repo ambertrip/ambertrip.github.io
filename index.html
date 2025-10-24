@@ -1,0 +1,353 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amber Tripoli Portfolio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: #f8fafc;
+            color: #1e293b;
+            line-height: 1.7;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+            color: white;
+            padding: 64px 0;
+            text-align: center;
+            border-radius: 16px;
+            margin-bottom: 48px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 70%);
+            opacity: 0.3;
+        }
+
+        .profile-img {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 5px solid white;
+            margin-bottom: 24px;
+            transition: transform 0.3s ease;
+        }
+
+        .profile-img:hover {
+            transform: scale(1.05);
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        h2 {
+            color: #1e3a8a;
+            margin-bottom: 24px;
+            border-bottom: 3px solid #3b82f6;
+            padding-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .section {
+            background: white;
+            padding: 32px;
+            margin-bottom: 24px;
+            border-radius: 16px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s ease;
+        }
+
+        .section:hover {
+            transform: translateY(-4px);
+        }
+
+        .contact-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .contact-info p {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.1rem;
+        }
+
+        .experience-item {
+            margin-bottom: 32px;
+        }
+
+        .experience-item h3 {
+            color: #3b82f6;
+            margin-bottom: 12px;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .experience-item ul {
+            list-style-type: none;
+            margin-left: 16px;
+        }
+
+        .experience-item ul li {
+            position: relative;
+            padding-left: 24px;
+            margin-bottom: 8px;
+        }
+
+        .experience-item ul li::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: #3b82f6;
+            font-size: 1.5rem;
+        }
+
+        .skills-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+        }
+
+        .skill-item {
+            background: #3b82f6;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+            transition: background 0.3s ease;
+        }
+
+        .skill-item:hover {
+            background: #1e3a8a;
+        }
+
+        .education-item {
+            margin-bottom: 20px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 24px;
+            background: #1e3a8a;
+            color: white;
+            border-radius: 16px;
+            margin-top: 48px;
+            font-size: 1.1rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 16px;
+            }
+
+            h1 {
+                font-size: 2.25rem;
+            }
+
+            .profile-img {
+                width: 128px;
+                height: 128px;
+            }
+
+            .contact-info {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <img src="https://i.ibb.co/QFGYtbnm/Amber-face.jpg" alt="Amber Tripoli" class="profile-img">
+        <h1>Amber M. Tripoli</h1>
+        <p>Strategic Contract Management Leader</p>
+    </header>
+
+    <div class="container">
+        <div class="section contact-info">
+            <h2>Contact Information</h2>
+            <p>📍 17290 Tablero Place, San Diego, CA 92127</p>
+            <p>📞 (619) 248-7186</p>
+            <p>📧 AmberMartinVB@gmail.com</p>
+        </div>
+
+        <div class="section">
+            <h2>Objective</h2>
+            <p>Seeking a Management role to apply extensive contract management expertise and deep knowledge of Northrop Grumman policies, driving team success with a vision for senior leadership and Director-level impact.</p>
+        </div>
+
+        <div class="section">
+            <h2>Professional Experience</h2>
+            <div class="experience-item">
+                <h3>Manager Contract Administration M2, Northrop Grumman Corporation, San Diego, CA (10/2020 – Present)</h3>
+                <ul>
+                    <li>Lead Triton portfolio, overseeing Development, Advanced Development, Sustainment, and International programs with a focus on strategic growth.</li>
+                    <li>Negotiated a $2.7B BOA shell agreement and a $597M Delivery Order for Increment II Development with a Classified U.S. Navy customer.</li>
+                    <li>Submitted a $925M Sustainment proposal and a $35M International proposal with Australia, enhancing global partnerships.</li>
+                    <li>Serve as Contracts Subject Matter Expert for the Integrated Triton Operating Model and Tiger Team, optimizing program baselines.</li>
+                </ul>
+            </div>
+            <div class="experience-item">
+                <h3>Lead Contracts Administrator A04, Northrop Grumman Corporation, San Diego, CA (6/2004 – 10/2020)</h3>
+                <ul>
+                    <li>Managed $241M Firebird Unmanned Aerial System Contract and $30M Inter-Company Work Orders across 13 orders.</li>
+                    <li>Proposed a $292M Firebird Block III Production Proposal and developed a Commercial Contract to capture domestic and international markets.</li>
+                    <li>Negotiated high-value contracts, including $153M Fire Scout MQ-8C Production and $750M Naval UCAS Contract.</li>
+                    <li>Designed lean processes for contract staffing and clause dissemination, adopted program-wide for efficiency.</li>
+                    <li>Mentored and trained new hires and rotation employees, delivering comprehensive contract administration training.</li>
+                </ul>
+            </div>
+            <div class="experience-item">
+                <h3>Professional Volleyball Player, Indias De Mayaguez, Mayaguez, Puerto Rico (2003 – 2004)</h3>
+                <ul>
+                    <li>Competed in a ten-team Professional Volleyball League under the Federación de Puertorriquena de Volibol, demonstrating teamwork and discipline.</li>
+                </ul>
+            </div>
+            <div class="experience-item">
+                <h3>Financial Advisor Intern, Merrill Lynch, Tulsa, OK (2003)</h3>
+                <ul>
+                    <li>Performed retirement analysis and trained in financial risk mitigation strategies for clients.</li>
+                </ul>
+            </div>
+            <div class="experience-item">
+                <h3>Student Assistant, Contracts Compliance, Space and Naval Warfare Center, San Diego, CA (Summer 2002)</h3>
+                <ul>
+                    <li>Supported compliance and policy analysis for contracts, updating DFAR/FAR clauses to ensure regulatory adherence.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Key Competencies</h2>
+            <div class="skills-grid">
+                <div class="skill-item">Strategic Negotiation</div>
+                <div class="skill-item">Team Leadership</div>
+                <div class="skill-item">DFAR/FAR Expertise</div>
+                <div class="skill-item">Mentorship & Training</div>
+                <div class="skill-item">Creative Problem Solving</div>
+                <div class="skill-item">Data Analytics</div>
+                <div class="skill-item">MS Office Proficiency</div>
+                <div class="skill-item">ITAR Compliance</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Education</h2>
+            <div class="education-item">
+                <p><strong>Master of Science in Business Administration (MBA)</strong><br>San Diego State University, San Diego, CA</p>
+            </div>
+            <div class="education-item">
+                <p><strong>Professional Certificate in Contract Management</strong><br>SDSU College of Extended Studies, San Diego, CA</p>
+            </div>
+            <div class="education-item">
+                <p><strong>Bachelor of Science in Business Administration (BSBA)</strong><br>University of Tulsa, Tulsa, OK<br>Major: Finance | Minor: Spanish | Activities: Division I Volleyball Team Captain</p>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Clearance</h2>
+            <p>Top Secret</p>
+        </div>
+    </div>
+
+    <footer>
+        <p>Amber M. Tripoli | 2025</p>
+    </footer>
+
+    <script>
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+
+        // Add subtle animation to section on scroll
+        const sections = document.querySelectorAll('.section');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = 1;
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, { threshold: 0.1 });
+
+        sections.forEach(section => {
+            section.style.opacity = 0;
+            section.style.transform = 'translateY(20px)';
+            observer.observe(section);
+        });
+    </script>
+</body>
+</html>
